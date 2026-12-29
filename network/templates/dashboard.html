@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% block body %}
+<div class="bar"><div><small>{% if p.hospital %}Hospital{% else %}Donor{% endif %} dashboard · {{ p.city }}</small><h2>{{ p.name }}</h2></div>
+{% if p.hospital and p.verified %}<a class="btn" href="/requests/new/">+ New request</a>{% endif %}<a href="#alerts">Notifications ({{ unread }})</a></div>
+{% if p.hospital %}
+{% if not p.verified %}<article><h3>Verification pending</h3>Administrators must verify your registration before you can publish requests.</article>{% else %}
+<div class="grid"><article>Open requests<h2>{{ active }}</h2></article><article>Units recorded<h2>{{ total }}</h2></article><article>Fulfilled<h2>{{ done }}</h2></article></div>{% endif %}
+<h2>Request history</h2>
+{% for n in needs %}<article>{% include 'need.html' %}
+<div class="row">{% if n.state == 'Pending' %}{% include 'action.html' with action='publish' id=n.id label='Publish' %}{% endif %}
+{% if n.open or n.state == 'Pending' %}{% include 'action.html' with action='cancel' id=n.id label='Cancel request' warning='Cancel this request?' style='light' %}{% endif %}</div>
+{% if n.open %}<h3>{{ n.matches|length }} current matches</h3><p>Ranked by urgency, same city and exact group. Contact details appear after consent.</p>
+{% for m in n.matches %}{% if m.response == 'Interested' %}<div class="bar"><strong>{{ m.donor.name }} · {{ m.donor.phone }}</strong>{% include 'action.html' with action='confirm' id=n.id mid=m.pk label='Record 1 unit' warning='Confirm professional screening, blood bank testing and collection of one unit today?' %}</div>{% endif %}{% endfor %}{% endif %}</article>{% empty %}<p>No requests yet.</p>{% endfor %}
+{% else %}
+<div class="grid"><article>Blood group<h2>{{ p.group }}</h2></article><article>Invitations<h3>{% if p.ready %}Available for screening{% elif p.review.hold %}Review required{% else %}Paused{% endif %}</h3>{% if p.review.review_on %}Review date · {{ p.review.review_on }}{% endif %}<p><a href="/profile/">Manage availability →</a></p></article><article>Confirmed donations<h2>{{ history|length }}</h2></article></div>
+<h2>Matching requests</h2><p>Critical requests may come from outside your city. Expressing interest shares your name and phone with that hospital for coordination.</p>
+{% for m in matches %}<article>{% include 'need.html' with n=m.need %}<div class="row">{% if m.response == 'Interested' %}Interested · {{ m.need.hospital.phone }}{% include 'action.html' with action='Withdrawn' id=m.need.pk label='Withdraw' style='light' %}{% else %}{% include 'action.html' with action='Interested' id=m.need.pk label='Share contact & respond' warning='Share your name and phone with this hospital?' %}{% if m.response == 'Invited' %}{% include 'action.html' with action='Declined' id=m.need.pk label='Decline' style='light' %}{% else %}{{ m.response }}{% endif %}{% endif %}</div></article>{% empty %}<article>No current matches. Check your availability and review status.</article>{% endfor %}
+<h2>Other requests nearby</h2>{% for n in nearby %}<article>{% include 'need.html' %}</article>{% empty %}<p>No other requests in {{ p.city }}.</p>{% endfor %}
+<h2>Donation history</h2>{% for d in history %}<article>{{ d.date }} · {{ d.match.need.hospital }} · {{ d.status }}</article>{% empty %}<p>No confirmed donations yet.</p>{% endfor %}
+{% endif %}
+<article id="alerts"><div class="bar"><h2>Notifications</h2>{% if unread %}{% include 'action.html' with action='read' id=0 label='Mark all read' style='light' %}{% endif %}</div>{% for item in notices %}<p>{% if not item.read %}<b>New · </b>{% endif %}{{ item.message }} · {{ item.created }}</p>{% empty %}No updates yet.{% endfor %}</article>{% endblock %}

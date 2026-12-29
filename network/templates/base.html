@@ -1,0 +1,7 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BloodLink · Donation network</title><link rel="stylesheet" href="{% static 'site.css' %}"><script defer src="{% static 'site.js' %}"></script></head>
+<body><header><nav><a href="/" class="brand"><svg width="34" height="40" viewBox="0 0 36 42" aria-hidden="true"><path fill="#dc2448" d="M18 1C12 11 2 18 2 26a16 16 0 0 0 32 0C34 18 24 11 18 1"/><path stroke="white" stroke-width="4" d="M10 26h16m-8-8v16"/></svg>Blood<span>Link</span></a>
+{% if user.is_authenticated %}<a href="/dashboard/">Dashboard</a>{% if not user.is_staff %}<a href="/profile/">Profile</a>{% endif %}<form method="post" action="/accounts/logout/">{% csrf_token %}<button class="light">Sign out</button></form>
+{% else %}<a class="about" href="/#about">How it works</a><a href="/accounts/login/">Sign in</a><a class="btn" href="/join/donor/">Join as donor</a>{% endif %}</nav></header>
+<main>{% for message in messages %}<p class="flash" role="status">{{ message }}</p>{% endfor %}{% block body %}{% endblock %}</main>
+<footer><strong>BloodLink</strong> · Red blood cell donation network<p>Matches are invitations for screening only. Qualified healthcare professionals must confirm suitability and compatibility through clinical assessment and blood bank testing.</p></footer></body></html>

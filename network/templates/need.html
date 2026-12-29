@@ -1,0 +1,3 @@
+<div class="row"><b class="badge">{{ n.group }}</b><strong>#{{ n.pk }} · {{ n.hospital }} · {{ n.hospital.city }}</strong><small>{{ n.get_urgency_display }} · {{ n.state }}</small></div>
+<p>{{ n.hospital.address }} · {{ n.details }}</p>
+<progress aria-label="Units received" value="{{ n.received }}" max="{{ n.units }}"></progress> {{ n.received }}/{{ n.units }} units · Deadline {{ n.expires }} UTC

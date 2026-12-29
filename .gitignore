@@ -1,0 +1,10 @@
+.venv/
+*.sqlite3*
+__pycache__/
+.env*
+.mail/
+.secret
+assets/
+!.env.example
+.ruff_cache/
+*.log

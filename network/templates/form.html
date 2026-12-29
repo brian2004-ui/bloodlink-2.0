@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block body %}<article class="form"><small>BloodLink</small><h2>{{ title|default:"Account access" }}</h2>
+{% if draft %}<p>{{ p.name }} · {{ p.address }}, {{ p.city }}</p>{% endif %}
+{% if editing %}<p>{{ user.email }} · <a href="/accounts/password_change/">Change password</a></p><p>{% if not p.hospital %}Changing name, city, phone or availability withdraws open responses. {% endif %}Contact administration to correct locked identity or blood group details.</p>{% endif %}
+{% if validlink == False %}<p>This link has expired or was already used. <a href="/accounts/password_reset/">Request a new link</a></p>{% else %}
+<form method="post">{% csrf_token %}{{ account.as_div }}{{ form.as_div }}<div class="row"><button>{{ button|default:"Continue" }}</button>{% if draft %}<button class="light" name="draft">Save draft</button>{% endif %}</div></form>{% endif %}
+{% if request.path == '/accounts/login/' %}<p><a href="/accounts/password_reset/">Forgot password?</a> · <a href="/join/donor/">Join as donor</a></p>{% endif %}
+</article>{% endblock %}

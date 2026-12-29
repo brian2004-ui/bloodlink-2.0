@@ -1,0 +1,1 @@
+<form method="post" action="/action/{{ action }}/{{ id }}/" {% if warning %}data-confirm="{{ warning }}"{% endif %}>{% csrf_token %}{% if mid %}<input type="hidden" name="match" value="{{ mid }}">{% endif %}<button class="{{ style }}">{{ label|default:action }}</button></form>
