@@ -38,7 +38,10 @@ def transition(n, state, user):
         ):
             invite(n, p)
     else:
-        for m in n.match_set.filter(response="Interested").select_related("donor"):
+        responses = ["Interested"]
+        if state in {"Cancelled", "Expired", "Fulfilled"}:
+            responses.append("Donated")
+        for m in n.match_set.filter(response__in=responses).select_related("donor"):
             notify(m.donor, message)
 
 
@@ -73,6 +76,15 @@ def confirm(m):
     donation = Donation.objects.create(match=m)
     donation.record_review()
     notify(m.donor, "Donation recorded. Screening invitations paused pending review.")
-    for other in Match.objects.filter(donor=m.donor, response="Interested"):
+    for other in Match.objects.filter(
+        donor=m.donor,
+        response="Interested",
+        need__state__in=["Active", "Partial"],
+        need__expires__gt=timezone.now(),
+    ).select_related("need__hospital"):
         other.response = "Withdrawn"
         other.save()
+        notify(
+            other.need.hospital,
+            f"Request #{other.need_id} · response {other.pk} · Withdrawn",
+        )

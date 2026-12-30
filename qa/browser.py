@@ -21,6 +21,95 @@ def check(p, path):
         )
 
 
+def donation_journey(browser, url, password):
+    def session(path):
+        page = browser.new_page(base_url=url)
+        page.set_default_timeout(4000)
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.goto(path)
+        return page
+
+    def register(name, phone, group=None):
+        role = "donor" if group else "hospital"
+        page = session(f"/join/{role}/")
+        for field, value in dict(
+            username=name + "@example.invalid",
+            password1=password,
+            password2=password,
+            name=name,
+            city="Kisumu",
+            phone=phone,
+        ).items():
+            page.fill("#id_" + field, value)
+        if group:
+            page.select_option("#id_group", group)
+            page.check("#id_available")
+        else:
+            page.fill("#id_license", "QA-456")
+            page.fill("#id_address", "Test Avenue")
+        page.get_by_text("Create account").click()
+        page.wait_for_url("**/dashboard/")
+        return page
+
+    hospital = register("Harbour", "+12025550144")
+    hospital.get_by_text("Verification pending").wait_for()
+    assert not hospital.get_by_text("New request").count()
+    admin = session("/accounts/login/")
+    admin.fill("#id_username", "owner")
+    admin.fill("#id_password", password)
+    admin.click("main button")
+    admin.get_by_text("Verify hospital").click()
+    admin.get_by_text("No pending verifications.").wait_for()
+    hospital.reload()
+    hospital.get_by_text("Hospital verified.", exact=False).wait_for()
+    first = register("Jo", "+12025550145", "O-")
+    second = register("Ali", "+12025550146", "A+")
+    hospital.get_by_text("New request").click()
+    hospital.select_option("#id_group", "A+")
+    hospital.fill("#id_units", "2")
+    hospital.select_option("#id_urgency", "2")
+    hospital.fill("#id_expires", "2099-05-12T14:00")
+    hospital.fill("#id_details", "QA collection desk")
+    hospital.get_by_text("Publish request").click()
+    hospital.get_by_text("2 current matches").wait_for()
+    assert "+12025550145" not in hospital.content()
+    for donor in (first, second):
+        donor.reload()
+        donor.locator("#alerts").get_by_text("Urgent request", exact=False).wait_for()
+        card = donor.locator("article").filter(has_text="QA collection desk")
+        card.get_by_text("Share contact & respond").click()
+        card.get_by_text("Withdraw", exact=True).wait_for()
+    for index, (person, phone, state) in enumerate(
+        ((first, "+12025550145", "Partial"), (second, "+12025550146", "Fulfilled")), 1
+    ):
+        hospital.reload()
+        hospital.locator(".bar").filter(has_text=phone).get_by_text(
+            "Record 1 unit"
+        ).click()
+        hospital.get_by_text("Urgent · " + state, exact=True).wait_for()
+        assert f"{index}/2 units" in hospital.inner_text("main")
+        assert phone not in hospital.content()
+        person.reload()
+        person.get_by_text("Review required").wait_for()
+        person.get_by_text("Harbour · Confirmed", exact=False).wait_for()
+        admin.reload()
+        admin.get_by_text(f"{state} {index}/2").wait_for()
+        print("Verified", state, index)
+    assert not hospital.get_by_text("Record 1 unit").count()
+    assert (
+        admin.locator("article")
+        .filter(has_text="Fulfilled")
+        .first.locator("h2")
+        .inner_text()
+        == "1"
+    )
+    for person in (first, second):
+        person.reload()
+        assert "Fulfilled · 2/2 units" in person.inner_text("#alerts"), (
+            "Missing final donor update"
+        )
+
+
 def smoke(url, password):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -72,6 +161,7 @@ def smoke(url, password):
                 p.get_by_text("Cancel request").first.click()
                 p.get_by_text("Update recorded.").wait_for()
             p.get_by_text("Sign out").click()
+        donation_journey(browser, url, password)
         browser.close()
 
 

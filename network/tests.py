@@ -279,3 +279,32 @@ class Flow(TestCase):
         }
         for r, allowed in recipients.items():
             self.assertEqual({d for d, _ in GROUPS if compatible(d, r)}, allowed)
+
+    def test_confirmation_preserves_closed_responses(self):
+        current = self.publish()
+        self.data["units"] = 1
+        for _ in range(2):
+            self.client.post("/requests/new/", self.data)
+        closed, other = Need.objects.exclude(pk=current.pk).order_by("pk")
+        self.client.force_login(self.d.user)
+        for n in (current, closed, other):
+            self.client.post(f"/action/Interested/{n.pk}/")
+        self.client.force_login(self.h.user)
+        self.client.post(f"/action/cancel/{closed.pk}/")
+        self.client.post(
+            f"/action/confirm/{current.pk}/", {"match": current.match_set.get().pk}
+        )
+        self.assertEqual(closed.match_set.get().response, "Interested")
+        self.assertEqual(other.match_set.get().response, "Withdrawn")
+        self.assertTrue(
+            self.h.user.notice_set.filter(
+                message__contains=f"Request #{other.pk} · response {other.match_set.get().pk} · Withdrawn"
+            ).exists()
+        )
+        self.client.post(f"/action/cancel/{current.pk}/")
+        self.assertTrue(
+            self.d.user.notice_set.filter(
+                message__contains=f"#{current.pk} ",
+                message__endswith="Cancelled · 1/2 units",
+            ).exists()
+        )

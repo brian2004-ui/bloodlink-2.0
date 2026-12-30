@@ -23,10 +23,10 @@ Red cell matching checks ABO and Rh compatibility, active accounts, hospital ver
 
 | Check | Result |
 | --- | --- |
-| Django test suite on SQLite | 15 passed |
-| Same suite on isolated PostgreSQL 16.2 | 15 passed |
+| Django test suite on SQLite | 16 passed |
+| Same suite on isolated PostgreSQL 16.2 | 16 passed |
 | Chromium at 375, 768 and 1440 CSS pixels | Passed horizontal overflow checks on public, registration, recovery, request creation and all three dashboard views |
-| Chromium workflows | Passed donor registration, interest and withdrawal, hospital login, publication and cancellation, administrator login and sign-out |
+| Chromium workflows | Passed donor registration, interest and withdrawal, hospital login, publication and cancellation, administrator login and sign-out, hospital verification, two donor responses, partial and complete fulfilment, donation histories and final alerts |
 | Django production check and migration consistency | No issues or missing migrations |
 
 Coverage includes 64 red cell combinations, availability, location, review dates, verification, access denial, contact consent, draft publication, expiry, partial and complete fulfilment, duplicate confirmation, database constraints, CSRF, escaping, throttling, password reset, in-memory email and unverified SMS suppression. Browser QA uses synthetic data. Automated checks do not constitute a security audit or clinical validation.
